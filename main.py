@@ -58,6 +58,7 @@ import stats
 import tickets
 import webfetch
 import websearch
+import rules_dm
 from conversation import ConversationManager
 from voice_bridge import (bridge, OmniSink, AIAudioSource, MixedAudioSource,
                           recording_done)
@@ -350,6 +351,11 @@ async def on_message(message: discord.Message):
     # 這裡是第二道 —— 白名單是在她已經待著的時候才被撤銷的話，要立刻停止回應）
     if not gconf.is_allowed(getattr(message.guild, "id", None)):
         return
+
+    # 規則提醒：整個伺服器一起算，第 1 次與每 10 次私訊一次。
+    # 丟背景執行 —— 私訊要等 Discord API，不該擋住下面任何一條路徑。
+    if message.guild is not None:
+        asyncio.create_task(rules_dm.maybe_send(message))
 
     # 重點關注必須早於指令與任何 AI 處理；名單成員的指令也要先經人工審核。
     if await focus_review.intercept(message, bot):
